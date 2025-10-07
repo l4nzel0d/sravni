@@ -1,0 +1,10 @@
+{
+    "sex": "мужчина",
+    "age": "19",
+    "offers": {
+        "Россгосстрах": 11000,
+        "АльфаСтрахование": 10700,
+        "ВСК": 12000,
+        "_comment": "these are just the first 3 but there should be all that are actually on the page"
+    }
+}
