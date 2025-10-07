@@ -57,11 +57,25 @@ def scrape_propositions(page, age: int, gender: str) -> list:
     # Ждем загрузки формы
     page.wait_for_selector("input[name='debt']", timeout=8000)
 
-    # ПРОСТОЕ ЗАПОЛНЕНИЕ ФОРМЫ (контекст изолирован, поля чистые)
-    page.locator("input[name='debt']").fill("10000000")
+    # Устанавливаем предварительные значения формы
+    # Тип недвижимости: Квартира
+    page.locator("input[name='habitationType']").click()
+    page.locator("[data-qa='Dropdown']").get_by_text("Квартира", exact=True).click()
     
+    # Банк ипотеки
+    page.get_by_label("В каком банке ипотека").click()
+    
+    # Ждем появления dropdown с вариантами
+    page.wait_for_selector("[data-qa='Dropdown']", timeout=5000)
+    
+    # Выбираем банк из dropdown
+    page.locator("[data-qa='Dropdown']").get_by_text("Сбербанк", exact=True).click()
+    
+    # Тип страхования: Жизнь и здоровье
     page.locator("input[name='productType']").click()
-    page.get_by_text("Жизнь и здоровье", exact=True).click()
+    page.locator("[data-qa='Dropdown']").get_by_text("Жизнь и здоровье", exact=True).click()
+
+    page.locator("input[name='debt']").fill("10000000")
 
     birthdate = get_birthdate_from_age(age)
     page.locator("input[name='birthdate']").fill(birthdate)
