@@ -2,9 +2,8 @@
 
 import time
 import datetime
-# Удалили импорт sync_playwright. Он будет в orchestrator.py
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
-# --- Вспомогательная функция для расчета даты рождения ---
 def get_birthdate_from_age(age: int) -> str:
     """Вычисляет дату рождения для указанного возраста (на 1 января текущего года)
     и возвращает в формате ДД.ММ.ГГГГ."""
@@ -12,23 +11,28 @@ def get_birthdate_from_age(age: int) -> str:
     birth_year = today.year - age
     return datetime.date(birth_year, 1, 1).strftime("%d.%m.%Y")
 
-# Функция теперь принимает объект Playwright (p)
 def scrape_propositions(p, age: int, gender: str) -> list:
     """
-    Выполняет запрос на sravni.ru для указанного возраста и пола, 
-    используя переданный объект Playwright.
+    Выполняет запрос на sravni.ru для указанного возраста и пола.
+    Возвращает список предложений или пустой список в случае ошибки.
     """
     
-    offers = []
     browser = None
-    
     try:
-        browser = p.chromium.launch(headless=True) 
+        browser = p.chromium.launch(headless=False) 
         page = browser.new_page()
+        
+        # Увеличиваем таймауты
+        page.set_default_timeout(30000)
+        page.set_default_navigation_timeout(30000)
 
-        page.goto("https://www.sravni.ru/strahovanie-ipoteki/")
+        # Переходим на страницу
+        page.goto("https://www.sravni.ru/strahovanie-ipoteki/", wait_until="domcontentloaded")
+        
+        # Ждем загрузки формы
+        page.wait_for_selector("input[name='debt']", timeout=10000)
 
-        # 1. Заполнение формы
+        # Заполнение формы
         page.locator("input[name='debt']").fill("10000000")
         
         page.locator("input[name='productType']").click()
@@ -40,26 +44,23 @@ def scrape_propositions(p, age: int, gender: str) -> list:
         page.locator("input[name='sex']").click()
         page.locator(f"text={gender}").click()
 
-        # 2. Нажатие на кнопку
+        # Нажатие на кнопку
         page.locator("button[data-qa='Button']:has-text('Показать цены')").click()
 
-        # 3. Ожидание исчезновения ProgressButton
+        # Ожидание исчезновения ProgressButton
         try:
-            # Ждем когда ProgressButton появится (это означает начало загрузки)
-            page.wait_for_selector(".ProgressButton_container__48Lop", timeout=10000)
-            page.keyboard.press("End")
-            print(f"ProgressButton появился для {gender}, возраст {age}")
-            
-            # Ждем когда ProgressButton полностью исчезнет
-            page.wait_for_selector(".ProgressButton_container__48Lop", state="hidden", timeout=30000)
-            print(f"ProgressButton исчез для {gender}, возраст {age}")
-            page.keyboard.press("End")
+            page.wait_for_selector(".ProgressButton_container__48Lop", timeout=15000)
+            page.wait_for_selector(".ProgressButton_container__48Lop", state="hidden", timeout=45000)
+        except PlaywrightTimeoutError:
+            print("    Таймаут ожидания ProgressButton, продолжаем...")
 
-        except Exception as e:
-            print(f"Timeout waiting for ProgressButton: {e}")
-            # Продолжаем выполнение, возможно предложения уже загрузились
+        # Дополнительная прокрутка
+        for _ in range(2):
+            page.keyboard.press("End")
+            time.sleep(0.5)
 
-        # 5. Сбор данных
+        # Сбор данных
+        offers = []
         propositions = page.locator(
             "[data-qa='Card']:has(div[title].PropositionCardDesktop_title__h0of5):has(._1smz5ub._c4rp0r)"
         ).all()
@@ -69,21 +70,18 @@ def scrape_propositions(p, age: int, gender: str) -> list:
                 company_name = proposition.locator("div[title].PropositionCardDesktop_title__h0of5").inner_text()
                 price = proposition.locator("._1smz5ub._c4rp0r").inner_text()
                 
-                # Очистка цены
                 cleaned_price = price.replace('\xa0', '').replace('₽', '').strip()
-                
                 offers.append({"company": company_name, "price": cleaned_price})
                 
             except Exception:
                 continue
 
-        print(f"Собрано {len(offers)} предложений для {gender}, возраст {age}")
         return offers
 
     except Exception as e:
-        print(f"Playwright ERROR for {gender}, Age {age}: {e}")
+        print(f"    Ошибка при скрапинге: {e}")
         return []
 
     finally:
         if browser: 
-             browser.close()
+            browser.close()

@@ -12,7 +12,7 @@ MAX_AGE = 65
 GENDERS = {"Male": "Мужской", "Female": "Женский"} 
 OUTPUT_FILE = "output/offers.json"
 OUTPUT_DIR = "output"
-REQUEST_DELAY = .5 
+MAX_RETRY_PASSES = 3  # Максимальное количество повторных проходов
 # ---------------------
 
 def load_progress() -> dict:
@@ -34,87 +34,166 @@ def save_progress(data: dict):
     with open(OUTPUT_FILE, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=4)
 
+def is_task_successful(task_result) -> bool:
+    """Проверяет, была ли задача успешно выполнена (есть данные)."""
+    return task_result is not None and task_result != [] and len(task_result) > 0
+
+def get_pending_tasks(all_results: dict) -> list:
+    """Возвращает список задач, которые нужно выполнить (отсутствуют или неудачные)."""
+    pending_tasks = []
+    
+    # Сначала все возраста для мужчин
+    for age in range(MIN_AGE, MAX_AGE + 1):
+        task_key = f"Male_{age}"
+        task_result = all_results.get(task_key)
+        
+        # Добавляем задачу если:
+        # 1. Её нет в результатах ИЛИ
+        # 2. Она есть но с пустым результатом (0 предложений)
+        if task_key not in all_results or not is_task_successful(task_result):
+            pending_tasks.append({
+                "key": task_key,
+                "age": age,
+                "gender": GENDERS["Male"]
+            })
+    
+    # Затем все возраста для женщин
+    for age in range(MIN_AGE, MAX_AGE + 1):
+        task_key = f"Female_{age}"
+        task_result = all_results.get(task_key)
+        
+        if task_key not in all_results or not is_task_successful(task_result):
+            pending_tasks.append({
+                "key": task_key,
+                "age": age,
+                "gender": GENDERS["Female"]
+            })
+    
+    return pending_tasks
+
+def get_failed_tasks(all_results: dict) -> list:
+    """Возвращает список задач, которые завершились с ошибкой (0 предложений)."""
+    failed_tasks = []
+    
+    for task_key, result in all_results.items():
+        if not is_task_successful(result):  # Неуспешная задача
+            # Парсим ключ задачи
+            parts = task_key.split('_')
+            if len(parts) == 2:
+                gender_key, age_str = parts
+                try:
+                    age = int(age_str)
+                    gender_value = GENDERS.get(gender_key)
+                    if gender_value:
+                        failed_tasks.append({
+                            "key": task_key,
+                            "age": age,
+                            "gender": gender_value
+                        })
+                except ValueError:
+                    continue
+    
+    return failed_tasks
+
 def main():
     print("--- Sravni.ru Scraper Orchestrator запущен ---")
     
     # 1. Загрузка прогресса
     all_results = load_progress()
     
-    # 2. Создаем задачи: сначала все мужчины, потом все женщины
-    all_tasks = []
-    
-    # Сначала все возраста для мужчин
-    for age in range(MIN_AGE, MAX_AGE + 1):
-        all_tasks.append({
-            "key": f"Male_{age}",
-            "age": age,
-            "gender": GENDERS["Male"]
-        })
-    
-    # Затем все возраста для женщин
-    for age in range(MIN_AGE, MAX_AGE + 1):
-        all_tasks.append({
-            "key": f"Female_{age}",
-            "age": age,
-            "gender": GENDERS["Female"]
-        })
+    # 2. Получаем задачи, которые нужно выполнить (включая неудачные)
+    all_tasks = get_pending_tasks(all_results)
 
-    total_tasks = len(all_tasks)
+    # 3. Основной проход
+    current_pass = 1
+    total_passes = MAX_RETRY_PASSES
     
-    print(f"Всего задач для обработки: {total_tasks}")
-    print(f"Порядок обработки: Мужчины ({MIN_AGE}-{MAX_AGE} лет) → Женщины ({MIN_AGE}-{MAX_AGE} лет)")
-    
-    # Инициализируем Playwright ОДИН РАЗ, оборачивая основной цикл.
-    try:
-        with sync_playwright() as p:
-            print("Playwright контекст запущен успешно.")
-            
-            # 3. Итерация по задачам
-            for task_index, task in enumerate(all_tasks, start=1):
+    while current_pass <= total_passes and all_tasks:
+        print(f"\n{'='*60}")
+        if current_pass == 1:
+            print(f"ПРОХОД {current_pass}/{total_passes}")
+        else:
+            print(f"ПОВТОРНЫЙ ПРОХОД {current_pass}/{total_passes}")
+        
+        # Статистика по задачам
+        total_tasks = len(all_tasks)
+        new_tasks = len([t for t in all_tasks if t["key"] not in all_results])
+        retry_tasks = len([t for t in all_tasks if t["key"] in all_results])
+        
+        print(f"Всего задач: {total_tasks} (новых: {new_tasks}, повторных: {retry_tasks})")
+        print(f"{'='*60}")
+        
+        tasks_to_remove = []
+        
+        try:
+            with sync_playwright() as p:
+                print("Playwright контекст запущен успешно.")
                 
-                task_key = task['key']
-                
-                if task_key in all_results and all_results.get(task_key) is not None:
-                    print(f"[{task_index}/{total_tasks}] Пропускаем {task_key}. Задача уже выполнена.")
-                    continue
-                
-                # --- ВЫПОЛНЕНИЕ ЗАДАЧИ ---
-                print(f"\n[{task_index}/{total_tasks}] ЗАПУСК: Пол: {task['gender']}, Возраст: {task['age']}...")
-                
-                try:
-                    # Вызов функции-рабочего, передавая объект Playwright 'p'
-                    propositions = scrape_propositions(p, task['age'], task['gender'])
+                for task_index, task in enumerate(all_tasks, start=1):
+                    task_key = task['key']
                     
-                    # 4. Обработка и сохранение результата
-                    all_results[task_key] = propositions
+                    # Проверяем статус задачи для информационного сообщения
+                    existing_result = all_results.get(task_key)
+                    task_status = "ПОВТОР" if existing_result is not None else "НОВАЯ"
                     
-                    if propositions:
-                        print(f"[{task_index}/{total_tasks}] УСПЕХ! Найдено {len(propositions)} предложений.")
-                    else:
-                        print(f"[{task_index}/{total_tasks}] ВНИМАНИЕ! Предложения не найдены или произошел сбой Playwright.")
+                    print(f"\n[{task_index}/{len(all_tasks)}] [{task_status}] Запуск: Пол: {task['gender']}, Возраст: {task['age']}...")
                     
-                    save_progress(all_results)
-                    print(f"[{task_index}/{total_tasks}] Прогресс сохранен в {OUTPUT_FILE}.")
+                    try:
+                        propositions = scrape_propositions(p, task['age'], task['gender'])
                         
-                    # Задержка перед следующим запросом
-                    time.sleep(REQUEST_DELAY) 
+                        # Всегда сохраняем результат (перезаписываем)
+                        all_results[task_key] = propositions
+                        
+                        if propositions:
+                            print(f"✅ УСПЕХ! Найдено {len(propositions)} предложений.")
+                            # Помечаем задачу для удаления из очереди (успешно выполнена)
+                            tasks_to_remove.append(task)
+                        else:
+                            print(f"⚠️  ПРЕДУПРЕЖДЕНИЕ! Предложения не найдены.")
+                            # Оставляем задачу в очереди для повторных попыток
+                        
+                        save_progress(all_results)
+                        print(f"💾 Прогресс сохранен.")
+                            
+                    except Exception as e:
+                        print(f"❌ ОШИБКА: {e}")
+                        # Оставляем задачу в очереди для повторных попыток
+                        continue
 
-                except Exception as e:
-                    print(f"[{task_index}/{total_tasks}] КРИТИЧЕСКАЯ ОШИБКА ВНУТРИ ЦИКЛА: {e}. Пропуск задачи и задержка.")
-                    time.sleep(REQUEST_DELAY * 2) 
-                    continue
+        except Exception as e:
+            print(f"\n--- ФАТАЛЬНАЯ ОШИБКА PLAYWRIGHT КОНТЕКСТА ---")
+            print(f"Ошибка: {e}")
 
-    except Exception as e:
-        # Обработка фатальной ошибки, если сам контекст Playwright не запустился
-        print(f"\n--- ФАТАЛЬНАЯ ОШИБКА PLAYWRIGHT КОНТЕКСТА ---")
-        print(f"Ошибка при запуске sync_playwright(): {e}")
+        # Удаляем успешно выполненные задачи из очереди
+        for task in tasks_to_remove:
+            if task in all_tasks:
+                all_tasks.remove(task)
+        
+        # Подготовка к следующему проходу
+        if all_tasks and current_pass < total_passes:
+            print(f"\n🔄 Осталось {len(all_tasks)} задач. Подготовка к следующему проходу...")
+            time.sleep(5)  # Небольшая пауза между проходами
+        
+        current_pass += 1
 
-    # 5. Финальное резюме
-    final_completed_with_data = len([v for v in all_results.values() if v])
-    print("\n--- Выполнение Дирижера завершено ---")
-    print(f"Всего задач с данными: {final_completed_with_data}/{total_tasks}")
-    print(f"Мужчины завершены: {len([k for k in all_results.keys() if k.startswith('Male_')])}/{(MAX_AGE - MIN_AGE + 1)}")
-    print(f"Женщины завершены: {len([k for k in all_results.keys() if k.startswith('Female_')])}/{(MAX_AGE - MIN_AGE + 1)}")
+    # 4. Финальная статистика
+    print(f"\n{'='*60}")
+    print("--- ВЫПОЛНЕНИЕ ЗАВЕРШЕНО ---")
+    
+    successful_tasks = len([v for v in all_results.values() if is_task_successful(v)])
+    total_possible_tasks = (MAX_AGE - MIN_AGE + 1) * len(GENDERS)
+    failed_tasks = total_possible_tasks - successful_tasks
+    
+    print(f"✅ Успешно выполнено: {successful_tasks}/{total_possible_tasks}")
+    print(f"❌ Не удалось получить данные: {failed_tasks}")
+    
+    if failed_tasks > 0:
+        failed_list = get_failed_tasks(all_results)
+        print(f"\n📋 Неудачные задачи:")
+        for task in failed_list:
+            print(f"   - {task['gender']}, возраст {task['age']}")
+        
+        print(f"\n💡 Совет: Запустите программу снова для повторной попытки")
 
 
 if __name__ == '__main__':
