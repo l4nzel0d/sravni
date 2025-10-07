@@ -1,0 +1,20 @@
+# Python Virtual Environment
+.venv/
+
+# Python Cache
+__pycache__/
+*.pyc
+
+# Environment Variables & Secrets
+# Ignore the .env file but keep the rest of the .gemini directory.
+.gemini/.env
+
+# Temporary Debug Files
+*.debug
+
+# IDE and Editor Configuration
+.vscode/
+.idea/
+
+# Temporary directory for git-filter-repo
+temp/

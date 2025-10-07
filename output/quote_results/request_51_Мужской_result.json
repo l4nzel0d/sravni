@@ -1,0 +1,50 @@
+[
+    {
+        "company_name": "Росгосстрах",
+        "price": 55600.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1974",
+            "gender": "Мужской"
+        }
+    },
+    {
+        "company_name": "АМТ Страхование",
+        "price": 56600.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1974",
+            "gender": "Мужской"
+        }
+    },
+    {
+        "company_name": "Евроинс",
+        "price": 84200.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1974",
+            "gender": "Мужской"
+        }
+    },
+    {
+        "company_name": "Югория",
+        "price": 88500.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1974",
+            "gender": "Мужской"
+        }
+    }
+]

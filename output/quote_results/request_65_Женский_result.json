@@ -1,0 +1,14 @@
+[
+    {
+        "company_name": "АМТ Страхование",
+        "price": 150000.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1960",
+            "gender": "Женский"
+        }
+    }
+]

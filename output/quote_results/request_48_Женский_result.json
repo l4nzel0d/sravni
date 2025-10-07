@@ -1,0 +1,110 @@
+[
+    {
+        "company_name": "ВСК",
+        "price": 35800.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1977",
+            "gender": "Женский"
+        }
+    },
+    {
+        "company_name": "Росгосстрах",
+        "price": 31200.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1977",
+            "gender": "Женский"
+        }
+    },
+    {
+        "company_name": "АльфаСтрахование",
+        "price": 35000.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1977",
+            "gender": "Женский"
+        }
+    },
+    {
+        "company_name": "Абсолют Страхование",
+        "price": 28490.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1977",
+            "gender": "Женский"
+        }
+    },
+    {
+        "company_name": "Евроинс",
+        "price": 31800.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1977",
+            "gender": "Женский"
+        }
+    },
+    {
+        "company_name": "СОГАЗ",
+        "price": 33460.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1977",
+            "gender": "Женский"
+        }
+    },
+    {
+        "company_name": "Югория",
+        "price": 34000.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1977",
+            "gender": "Женский"
+        }
+    },
+    {
+        "company_name": "Зетта Страхование",
+        "price": 34510.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1977",
+            "gender": "Женский"
+        }
+    },
+    {
+        "company_name": "Пари",
+        "price": 35310.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1977",
+            "gender": "Женский"
+        }
+    }
+]

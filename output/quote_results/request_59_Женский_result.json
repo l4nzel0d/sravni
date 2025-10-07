@@ -1,0 +1,26 @@
+[
+    {
+        "company_name": "АМТ Страхование",
+        "price": 67000.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1966",
+            "gender": "Женский"
+        }
+    },
+    {
+        "company_name": "Евроинс",
+        "price": 167000.0,
+        "quote_request": {
+            "property_type": "Квартира",
+            "mortgage_bank": "Сбербанк",
+            "mortgage_balance": 10000000,
+            "insurance_type": "Жизнь и здоровье",
+            "date_of_birth": "01.01.1966",
+            "gender": "Женский"
+        }
+    }
+]
