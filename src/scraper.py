@@ -1,93 +1,89 @@
-#!/usr/bin/env python3
-from playwright.sync_api import sync_playwright
+# src/scraper.py
+
 import time
-import os
-import json # <-- Добавлен импорт для работы с JSON
+import datetime
+# Удалили импорт sync_playwright. Он будет в orchestrator.py
 
-def get_birthdate_from_age(age):
-    # Упрощенная функция для демо-целей, чтобы не менять вручную дату
+# --- Вспомогательная функция для расчета даты рождения ---
+def get_birthdate_from_age(age: int) -> str:
+    """Вычисляет дату рождения для указанного возраста (на 1 января текущего года)
+    и возвращает в формате ДД.ММ.ГГГГ."""
     today = datetime.date.today()
-    return today.replace(year=today.year - age)
+    birth_year = today.year - age
+    return datetime.date(birth_year, 1, 1).strftime("%d.%m.%Y")
 
-# Поскольку в вашем примере используется "01.01.2006", 
-# можно удалить функцию get_birthdate_from_age и импорт datetime,
-# но я оставлю их для контекста, если они использовались ранее.
-import datetime 
-
-with sync_playwright() as p:
-    # Используем 'channel=True' для потенциально более быстрой инициализации
-    browser = p.chromium.launch(headless=False) 
-    page = browser.new_page()
+# Функция теперь принимает объект Playwright (p)
+def scrape_propositions(p, age: int, gender: str) -> list:
+    """
+    Выполняет запрос на sravni.ru для указанного возраста и пола, 
+    используя переданный объект Playwright.
+    """
+    
+    offers = []
+    browser = None
+    
     try:
+        browser = p.chromium.launch(headless=True) 
+        page = browser.new_page()
+
         page.goto("https://www.sravni.ru/strahovanie-ipoteki/")
 
-        # Fill out the form
+        # 1. Заполнение формы
         page.locator("input[name='debt']").fill("10000000")
-
+        
         page.locator("input[name='productType']").click()
         page.get_by_text("Жизнь и здоровье", exact=True).click()
 
-        # Использование вашей фиксированной даты
-        page.locator("input[name='birthdate']").fill("01.01.2006") 
+        birthdate = get_birthdate_from_age(age)
+        page.locator("input[name='birthdate']").fill(birthdate) 
 
         page.locator("input[name='sex']").click()
-        page.locator("text=Мужской").click()
+        page.locator(f"text={gender}").click()
 
-        # Click the button and wait for navigation/load
+        # 2. Нажатие на кнопку
         page.locator("button[data-qa='Button']:has-text('Показать цены')").click()
 
-        # Wait for the first proposition to appear (используем ваш надежный локатор)
-        page.wait_for_selector("[data-qa='Card']:has(div[title].PropositionCardDesktop_title__h0of5)", timeout=30000)
-
-        # Scroll to the bottom of the page to load all offers
-        print("Scrolling to load all offers...")
-        for _ in range(5):
+        # 3. Ожидание исчезновения ProgressButton
+        try:
+            # Ждем когда ProgressButton появится (это означает начало загрузки)
+            page.wait_for_selector(".ProgressButton_container__48Lop", timeout=10000)
             page.keyboard.press("End")
-            time.sleep(1)
-        print("Scroll complete.")
+            print(f"ProgressButton появился для {gender}, возраст {age}")
+            
+            # Ждем когда ProgressButton полностью исчезнет
+            page.wait_for_selector(".ProgressButton_container__48Lop", state="hidden", timeout=30000)
+            print(f"ProgressButton исчез для {gender}, возраст {age}")
+            page.keyboard.press("End")
 
-        # -----------------------------------------------------------------
-        # Scrape the data
-        # ОПТИМАЛЬНЫЙ ЛОКАТОР: Ищет корневой элемент по data-qa='Card', который содержит И название, И цену.
+        except Exception as e:
+            print(f"Timeout waiting for ProgressButton: {e}")
+            # Продолжаем выполнение, возможно предложения уже загрузились
+
+        # 5. Сбор данных
         propositions = page.locator(
             "[data-qa='Card']:has(div[title].PropositionCardDesktop_title__h0of5):has(._1smz5ub._c4rp0r)"
         ).all()
         
-        offers = []
-        
-        print(f"Found {len(propositions)} complete propositions.")
-
-        for i, proposition in enumerate(propositions):
+        for proposition in propositions:
             try:
-                # Извлечение данных: Название компании (используем надежный локатор [title])
                 company_name = proposition.locator("div[title].PropositionCardDesktop_title__h0of5").inner_text()
-                
-                # Извлечение данных: Цена (используем надежный локатор цены)
                 price = proposition.locator("._1smz5ub._c4rp0r").inner_text()
                 
-                # Очистка цены (удаляем неразрывные пробелы и символ валюты)
+                # Очистка цены
                 cleaned_price = price.replace('\xa0', '').replace('₽', '').strip()
                 
                 offers.append({"company": company_name, "price": cleaned_price})
-                print(f"Scraped offer {i+1}: {company_name} - {cleaned_price} ₽")
                 
-            except Exception as e:
-                print(f"Error scraping offer {i+1}: {e}")
-                pass
+            except Exception:
+                continue
 
-        # Сохранение данных в JSON
-        os.makedirs("output", exist_ok=True)
-        json_file_path = "output/offers.json"
-        
-        with open(json_file_path, "w", encoding="utf-8") as f:
-            # Сохраняем с отступами для читаемости
-            json.dump(offers, f, ensure_ascii=False, indent=4) 
-        
-        print(f"\nSuccessfully scraped {len(offers)} offers and saved to {json_file_path}")
-        # -----------------------------------------------------------------
+        print(f"Собрано {len(offers)} предложений для {gender}, возраст {age}")
+        return offers
 
-    except Exception as general_error:
-        print(f"An error occurred during execution: {general_error}")
+    except Exception as e:
+        print(f"Playwright ERROR for {gender}, Age {age}: {e}")
+        return []
 
     finally:
-        browser.close()
+        if browser: 
+             browser.close()
