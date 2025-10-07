@@ -64,7 +64,7 @@ def create_gender_table(offers_data: dict, gender: str, all_companies: list, out
         
         # Заполняем цены для всех компаний
         for company in all_companies:
-            price = age_offers.get(company, "")  # Пустая строка если нет предложения
+            price = age_offers.get(company, "н/д")  # Пустая строка если нет предложения
             row.append(price)
         
         table_data.append(row)
