@@ -6,15 +6,12 @@ import pandas as pd
 # Define directories based on the project structure
 AGGREGATED_DIR = "output/aggregated_data"
 TABLES_DIR = "output/tables"
-MIN_AGE = 19
-MAX_AGE = 65
 
 class TableCreator:
-    """
-    Generates final CSV and XLSX tables from aggregated data.
-    """
-    def run(self):
-        """Generates all tables for both genders."""
+    """Generates final CSV and XLSX tables from aggregated data."""
+
+    def run(self) -> None:
+        """Generates all CSV and XLSX tables for both genders."""
         print("--- Table Creator Started ---")
         os.makedirs(TABLES_DIR, exist_ok=True)
         
@@ -25,8 +22,12 @@ class TableCreator:
 
         print("\n--- Table Creator Finished ---")
 
-    def create_csv(self, gender: str):
-        """Generates a CSV table for the given gender."""
+    def create_csv(self, gender: str) -> None:
+        """Generates a CSV table for the given gender from aggregated data.
+
+        Args:
+            gender: The gender for which to create the table (e.g., "male").
+        """
         input_path = os.path.join(AGGREGATED_DIR, f"{gender}_offers.json")
         if not os.path.exists(input_path):
             print(f"Error: Aggregated file not found at '{input_path}'")
@@ -38,6 +39,13 @@ class TableCreator:
             
             company_headers = data['company_headers']
             offers_by_age = data['offers_by_age']
+            min_age = data.get('min_age')
+            max_age = data.get('max_age')
+
+            if min_age is None or max_age is None:
+                print(f"Warning: Age range not found in {input_path}. Skipping table creation.")
+                return
+
         except (json.JSONDecodeError, KeyError) as e:
             print(f"Error: Could not read or parse {input_path}. Reason: {e}")
             return
@@ -49,7 +57,7 @@ class TableCreator:
             
             writer.writerow(['Возраст'] + company_headers)
 
-            for age in range(MIN_AGE, MAX_AGE + 1):
+            for age in range(min_age, max_age + 1):
                 row = [age]
                 age_offers = offers_by_age.get(str(age), {})
                 
@@ -60,8 +68,12 @@ class TableCreator:
         
         print(f"Successfully created CSV table: {output_path}")
 
-    def create_xlsx(self, gender: str):
-        """Converts the CSV table to a formatted XLSX file."""
+    def create_xlsx(self, gender: str) -> None:
+        """Converts the CSV table to a formatted XLSX file.
+
+        Args:
+            gender: The gender for which to create the XLSX file.
+        """
         csv_path = os.path.join(TABLES_DIR, f"{gender}_offers.csv")
         xlsx_path = os.path.join(TABLES_DIR, f"{gender}_offers.xlsx")
 

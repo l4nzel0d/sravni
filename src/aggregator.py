@@ -8,12 +8,13 @@ AGGREGATED_DIR = "output/aggregated_data"
 CURRENT_YEAR = 2025 # The year used for age calculation
 
 class Aggregator:
-    """
-    Aggregates raw scraper results into a structured format for the TableCreator.
-    """
-    def run(self):
-        """
-        Reads raw results, processes them, and saves the aggregated files.
+    """Aggregates raw scraper results for the TableCreator."""
+
+    def run(self) -> None:
+        """Reads raw results, processes them, and saves aggregated files.
+        
+        This is the main entry point for the aggregator, which finds all raw
+        result files, groups them by gender, and processes each group.
         """
         print("--- Aggregator Started ---")
         
@@ -55,8 +56,14 @@ class Aggregator:
 
         print("--- Aggregator Finished ---")
 
-    def _process_gender_data(self, gender_name: str, offers: list, all_companies: set):
-        """Groups offers by age and saves the structured data to a JSON file."""
+    def _process_gender_data(self, gender_name: str, offers: list[dict], all_companies: set[str]) -> None:
+        """Groups offers by age and saves the structured data to a JSON file.
+
+        Args:
+            gender_name: The gender being processed (e.g., "male").
+            offers: A list of offer dictionaries for this gender.
+            all_companies: A set of all unique company names found.
+        """
         print(f"Processing {len(offers)} offers for gender: {gender_name}")
 
         # 1. Create the sorted company header as specified
@@ -82,9 +89,17 @@ class Aggregator:
             except (KeyError, IndexError, ValueError) as e:
                 print(f"Warning: Could not process an offer due to malformed data: {e}")
 
-        # 3. Combine into final structure and sort by age
+        # 3. Determine min/max age and combine into final structure
+        min_age, max_age = (None, None)
+        if offers_by_age:
+            age_keys = [int(k) for k in offers_by_age.keys()]
+            min_age = min(age_keys)
+            max_age = max(age_keys)
+
         aggregated_data = {
             "company_headers": company_headers,
+            "min_age": min_age,
+            "max_age": max_age,
             "offers_by_age": dict(sorted(offers_by_age.items()))
         }
 
