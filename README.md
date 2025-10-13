@@ -26,7 +26,7 @@ sravni/
 │   └── run_pipeline.py             # Main script to run the entire pipeline.
 ├── src/
 │   ├── __init__.py
-│   ├── orchestrator.py     # The RequestOrchestrator component.
+│   ├── request_orchestrator.py     # The RequestOrchestrator component.
 │   ├── scraper.py          # The Scraper component.
 │   ├── aggregator.py       # The Aggregator component.
 │   └── table_creator.py    # The TableCreator component.

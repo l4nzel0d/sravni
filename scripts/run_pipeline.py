@@ -6,7 +6,7 @@ import argparse
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, project_root)
 
-from src.orchestrator import RequestOrchestrator
+from src.request_orchestrator import RequestOrchestrator
 from src.aggregator import Aggregator
 from src.table_creator import TableCreator
 
