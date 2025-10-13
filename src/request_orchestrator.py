@@ -12,9 +12,6 @@ from .scraper import Scraper
 REQUESTS_DIR = "quote_requests"
 RESULTS_DIR = "output/quote_results"
 
-# Number of simultaneous browser instances/threads
-MAX_WORKERS = 4
-
 # Retry policy for handling failures
 MAX_RETRIES = 3
 RETRY_DELAY_SECONDS = 5
@@ -26,6 +23,13 @@ class RequestOrchestrator:
     This class discovers quote requests, processes them in parallel using a pool
     of worker threads, and handles failures with a wave-based retry mechanism.
     """
+    def __init__(self, max_workers: int = 6):
+        """Initializes the RequestOrchestrator.
+
+        Args:
+            max_workers: The number of concurrent browser instances to use.
+        """
+        self.max_workers = max_workers
 
     def _get_tasks_queue(self) -> list[str]:
         """Identifies quote requests that need to be processed.
@@ -69,7 +73,7 @@ class RequestOrchestrator:
         lock = threading.Lock()
         threads = []
 
-        for _ in range(MAX_WORKERS):
+        for _ in range(self.max_workers):
             thread = threading.Thread(target=self._worker, args=(task_queue, failed_tasks, lock, headless))
             thread.start()
             threads.append(thread)
@@ -78,7 +82,7 @@ class RequestOrchestrator:
         task_queue.join()
 
         # Stop workers by sending a sentinel value (None)
-        for _ in range(MAX_WORKERS):
+        for _ in range(self.max_workers):
             task_queue.put(None)
         
         for thread in threads:
@@ -153,11 +157,14 @@ class RequestOrchestrator:
             for request_filename in failed_tasks:
                 print(f"  - {request_filename}")
 
-    def run(self, headless: bool = True) -> None:
+    def run(self, headless: bool = True) -> list[str]:
         """Runs the scraping process concurrently, with a wave-based retry mechanism.
 
         Args:
             headless: Whether to run the Playwright browser in headless mode.
+        
+        Returns:
+            A list of filenames for tasks that failed all retry attempts.
         """
         print("--- Request Orchestrator Started ---")
         os.makedirs(RESULTS_DIR, exist_ok=True)
@@ -166,12 +173,12 @@ class RequestOrchestrator:
             tasks_to_process = self._get_tasks_queue()
         except FileNotFoundError:
             print(f"Error: Directory '{REQUESTS_DIR}' not found. Please generate requests first.")
-            return
+            return []
 
         if not tasks_to_process:
             print("All requests have already been processed. Nothing to do.")
             print("--- Orchestration Finished ---")
-            return
+            return []
 
         print(f"Found {len(tasks_to_process)} new requests to process.")
 
@@ -191,8 +198,9 @@ class RequestOrchestrator:
                 time.sleep(RETRY_DELAY_SECONDS)
 
         self._log_summary(tasks_to_process)
+        return tasks_to_process
 
 if __name__ == "__main__":
-    orchestrator = RequestOrchestrator()
+    orchestrator = RequestOrchestrator(max_workers=4)
     orchestrator.run(headless=False)
 
