@@ -4,6 +4,7 @@ import time
 import dataclasses
 import queue
 import threading
+from fake_useragent import UserAgent
 from playwright.sync_api import sync_playwright
 from .models import QuoteRequest
 from .scraper import Scraper
@@ -23,7 +24,7 @@ class RequestOrchestrator:
     This class discovers quote requests, processes them in parallel using a pool
     of worker threads, and handles failures with a wave-based retry mechanism.
     """
-    def __init__(self, max_workers: int = 6):
+    def __init__(self, max_workers: int = 1):
         """Initializes the RequestOrchestrator.
 
         Args:
@@ -106,6 +107,8 @@ class RequestOrchestrator:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=headless)
             scraper = Scraper()
+            ua = UserAgent(fallback="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36")
+            requests_processed = 0
             
             while True:
                 request_filename = task_queue.get()
@@ -114,10 +117,15 @@ class RequestOrchestrator:
                     task_queue.task_done()
                     break
                 
+                if requests_processed > 0 and requests_processed % 10 == 0:
+                    print("Relaunching browser...")
+                    browser.close()
+                    browser = p.chromium.launch(headless=headless)
+
                 page = None
                 try:
                     print(f"Processing: {request_filename}")
-                    page = browser.new_page()
+                    page = browser.new_page(user_agent=ua.random)
 
                     request_path = os.path.join(REQUESTS_DIR, request_filename)
                     with open(request_path, 'r', encoding='utf-8') as f:
@@ -133,6 +141,7 @@ class RequestOrchestrator:
                         json.dump(offers_as_dicts, f, ensure_ascii=False, indent=4)
 
                     print(f"-> ✅ Success: Saved {len(offers)} offers for {request_filename}.")
+                    requests_processed += 1
 
                 except Exception as e:
                     print(f"-> ❌ ERROR processing {request_filename}: {e}")
@@ -201,6 +210,6 @@ class RequestOrchestrator:
         return tasks_to_process
 
 if __name__ == "__main__":
-    orchestrator = RequestOrchestrator(max_workers=4)
+    orchestrator = RequestOrchestrator(max_workers=1)
     orchestrator.run(headless=False)
 

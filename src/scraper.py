@@ -1,3 +1,5 @@
+import time
+import random
 from playwright.sync_api import Page, TimeoutError as PlaywrightTimeoutError
 from .models import QuoteRequest, QuoteOffer
 
@@ -73,6 +75,9 @@ class Scraper:
         page.locator("input[name='sex']").click()
         page.locator(f"text={request.gender}").click()
 
+        # Add a small random delay
+        time.sleep(random.uniform(1, 3))
+
         # --- Submit Form --- #
         page.locator("button[data-qa='Button']:has-text('Показать цены')").click()
 
@@ -106,6 +111,9 @@ class Scraper:
             if self._is_no_offers_page(page):
                 return []
 
+        # Add a small random delay
+        time.sleep(random.uniform(.3, 1))
+        
         return offers
 
     def _is_error_page(self, page: Page) -> bool:

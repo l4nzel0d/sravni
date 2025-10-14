@@ -9,7 +9,7 @@ CURRENT_YEAR = 2025
 
 PROPERTY_TYPE = "Квартира"
 MORTGAGE_BANK = "Сбербанк"
-MORTGAGE_BALANCE = 10_000_000
+MORTGAGE_BALANCE = 21_488_000
 INSURANCE_TYPE = "Жизнь и здоровье"
 
 def clean_requests_directory():
