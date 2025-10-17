@@ -136,9 +136,19 @@ class RequestOrchestrator:
                     
                     result_filename = request_filename.replace('.json', '_result.json')
                     result_path = os.path.join(RESULTS_DIR, result_filename)
+                    
+                    # Create the desired output structure
+                    request_dict = dataclasses.asdict(quote_request)
                     offers_as_dicts = [dataclasses.asdict(offer) for offer in offers]
+
+                    output_data = {
+                        "quote_request": request_dict,
+                        "offers": offers_as_dicts,
+                        "offer_count": len(offers)
+                    }
+
                     with open(result_path, 'w', encoding='utf-8') as f:
-                        json.dump(offers_as_dicts, f, ensure_ascii=False, indent=4)
+                        json.dump(output_data, f, ensure_ascii=False, indent=4)
 
                     print(f"-> ✅ Success: Saved {len(offers)} offers for {request_filename}.")
                     requests_processed += 1

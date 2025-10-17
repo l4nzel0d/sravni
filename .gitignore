@@ -24,3 +24,6 @@ temp/
 output/
 quote_requests/
 scripts/generate_quote_requests.py
+
+# Only for development
+html_references

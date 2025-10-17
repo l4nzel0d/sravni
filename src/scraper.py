@@ -24,14 +24,16 @@ class Scraper:
         """
         self._navigate_and_fill_form(page, request)
 
+
         # Wait for the progress bar to appear, indicating loading has started
-        page.wait_for_selector(".ProgressButton_container__48Lop", timeout=15000)
+        page.wait_for_selector(".ProgressButton_container__48Lop", timeout=7_000)
         
         if self._is_error_page(page):
             raise Exception("Error page detected during loading.")
 
         # Wait for the progress bar to disappear, indicating loading has finished
-        page.wait_for_selector(".ProgressButton_container__48Lop", state="hidden", timeout=30000)
+        page.wait_for_selector(".ProgressButton_container__48Lop", state="hidden", timeout=15_000)
+        time.sleep(1.5)
 
         if self._is_error_page(page):
             raise Exception("Error page detected after loading.")
@@ -63,8 +65,26 @@ class Scraper:
 
         # Insurance Type
         page.locator("input[name='productType']").click()
-        page.locator("[data-qa='Card']").filter(has=page.locator("h4").get_by_text(request.insurance_type, exact=True)).click()
-        page.get_by_role("button", name="Выбрать").click()
+
+        # The UI unpredictably shows either a dropdown or a card dialog.
+        # We check for the dropdown first, and if it's not visible, we assume the card dialog is present.
+        dropdown_locator = page.locator(f"[data-qa='Dropdown']").get_by_text(request.insurance_type, exact=True)
+        
+        # Use a short timeout to see if the dropdown appears
+        try:
+            dropdown_locator.wait_for(state="visible", timeout=300)
+            is_dropdown_visible = True
+        except PlaywrightTimeoutError:
+            is_dropdown_visible = False
+
+        if is_dropdown_visible:
+            # If dropdown is visible, click the option
+            dropdown_locator.click()
+        else:
+            # Otherwise, handle the card dialog
+            card_locator = page.locator("[data-qa='Card']").filter(has=page.locator("h4").get_by_text(request.insurance_type, exact=True))
+            card_locator.click()
+            page.get_by_role("button", name="Выбрать").click()
 
         # Mortgage Balance
         page.locator("input[name='debt']").fill(str(request.mortgage_balance))
@@ -101,8 +121,7 @@ class Scraper:
                     offers.append(
                         QuoteOffer(
                             company_name=company_name,
-                            price=cleaned_price,
-                            quote_request=request
+                            price=cleaned_price
                         )
                     )
             except (ValueError, AttributeError):
@@ -113,8 +132,7 @@ class Scraper:
                 return []
 
         # Add a small random delay
-        time.sleep(random.uniform(.3, 1))
-        
+        time.sleep(random.uniform(.3, 1))        
         return offers
 
     def _is_error_page(self, page: Page) -> bool:

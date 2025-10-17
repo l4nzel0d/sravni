@@ -15,4 +15,3 @@ class QuoteRequest:
 class QuoteOffer:
     company_name: str
     price: float
-    quote_request: QuoteRequest
