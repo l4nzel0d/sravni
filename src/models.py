@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 
-
 @dataclass
 class QuoteRequest:
     property_type: str
@@ -9,6 +8,7 @@ class QuoteRequest:
     insurance_type: str
     date_of_birth: str
     gender: str
+    agreement_date: str | None = None
 
 
 @dataclass

@@ -89,6 +89,10 @@ class Scraper:
         # Mortgage Balance
         page.locator("input[name='debt']").fill(str(request.mortgage_balance))
 
+        # Agreement Date (optional)
+        if request.agreement_date:
+            page.locator("input[name='agreementDate']").fill(request.agreement_date)
+
         # Date of Birth
         page.locator("input[name='birthdate']").fill(request.date_of_birth)
 
