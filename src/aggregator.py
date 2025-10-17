@@ -93,6 +93,11 @@ class Aggregator:
             min_age = min(age_keys)
             max_age = max(age_keys)
 
+        # 3. Add offer count to each age entry
+        for age in offers_by_age:
+            num_offers = len(offers_by_age[age])
+            offers_by_age[age]["Кол-во предложений"] = num_offers
+
         aggregated_data = {
             "company_headers": company_headers,
             "min_age": min_age,
@@ -100,7 +105,7 @@ class Aggregator:
             "offers_by_age": dict(sorted(offers_by_age.items()))
         }
 
-        # 3. Save to file
+        # 4. Save to file
         output_path = os.path.join(AGGREGATED_DIR, f"{gender_name}_offers.json")
         with open(output_path, 'w', encoding='utf-8') as f:
             json.dump(aggregated_data, f, ensure_ascii=False, indent=4)

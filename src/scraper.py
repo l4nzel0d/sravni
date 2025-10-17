@@ -33,7 +33,7 @@ class Scraper:
 
         # Wait for the progress bar to disappear, indicating loading has finished
         page.wait_for_selector(".ProgressButton_container__48Lop", state="hidden", timeout=15_000)
-        time.sleep(1.5)
+        time.sleep(5)
 
         if self._is_error_page(page):
             raise Exception("Error page detected after loading.")
