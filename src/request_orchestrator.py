@@ -4,7 +4,6 @@ import time
 import dataclasses
 import queue
 import threading
-from fake_useragent import UserAgent
 from playwright.sync_api import sync_playwright
 from .models import QuoteRequest
 from .scraper import Scraper
@@ -107,7 +106,6 @@ class RequestOrchestrator:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=headless)
             scraper = Scraper()
-            ua = UserAgent(fallback="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36")
             requests_processed = 0
             
             while True:
@@ -125,7 +123,9 @@ class RequestOrchestrator:
                 page = None
                 try:
                     print(f"Processing: {request_filename}")
-                    page = browser.new_page(user_agent=ua.random)
+                    page = browser.new_page(
+                        user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'
+                    )
 
                     request_path = os.path.join(REQUESTS_DIR, request_filename)
                     with open(request_path, 'r', encoding='utf-8') as f:

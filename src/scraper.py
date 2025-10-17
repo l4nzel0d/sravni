@@ -63,7 +63,8 @@ class Scraper:
 
         # Insurance Type
         page.locator("input[name='productType']").click()
-        page.locator(f"[data-qa='Dropdown']").get_by_text(request.insurance_type, exact=True).click()
+        page.locator("[data-qa='Card']").filter(has=page.locator("h4").get_by_text(request.insurance_type, exact=True)).click()
+        page.get_by_role("button", name="Выбрать").click()
 
         # Mortgage Balance
         page.locator("input[name='debt']").fill(str(request.mortgage_balance))

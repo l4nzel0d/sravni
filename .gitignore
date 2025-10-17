@@ -20,5 +20,7 @@
 # Temporary directory for git-filter-repo
 temp/
 
-# Output files
+# No need to track updates
 output/
+quote_requests/
+scripts/generate_quote_requests.py
