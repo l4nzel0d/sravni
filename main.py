@@ -1,44 +1,22 @@
-import sys
 import argparse
 import shutil
+import sys
 from pathlib import Path
 
-import yaml
-
-# Add the project root to the Python path to allow imports from src
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.request_orchestrator import RequestOrchestrator
 from src.aggregator import Aggregator
+from src.config import get_pipeline_config, get_quote_generation_config, load_config
+from src.quote_request_generator import QuoteRequestGenerator
+from src.request_orchestrator import RequestOrchestrator
 from src.table_creator import TableCreator
-from scripts.generate_quote_requests import (
-    get_quote_generation_config,
-    generate_quote_requests,
-    clean_requests_directory,
-)
 
-CONFIG_PATH = PROJECT_ROOT / "config.yaml"
 QUOTE_RESULTS_DIR = PROJECT_ROOT / "output" / "quote_results"
 
 
-def load_config() -> dict:
-    with CONFIG_PATH.open("r", encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
-
-
-def get_pipeline_config(config: dict) -> dict:
-    pipeline_config = config.get("pipeline", {})
-
-    return {
-        "max_workers": pipeline_config.get("max_workers", 1),
-        "headless": pipeline_config.get("headless", True),
-        "clean_quote_results": pipeline_config.get("clean_quote_results", False),
-    }
-
-
-def clean_directory(path: Path):
-    """Deletes all files and subdirectories within a given directory."""
+def clean_directory(path: Path) -> None:
+    """Удаляет все файлы и подпапки внутри указанной директории."""
     if not path.is_dir():
         print(f"Info: Directory '{path}' not found, nothing to clean.")
         return
@@ -54,9 +32,13 @@ def clean_directory(path: Path):
             print(f"Failed to delete {item}. Reason: {e}")
 
 
-def run_pipeline(max_workers: int, headless: bool = True, clean: bool = False):
+def run_pipeline(max_workers: int, headless: bool = True, clean: bool = False) -> None:
     """
-    Runs the full data scraping and processing pipeline in sequence.
+    Запускает полный пайплайн:
+    1. Генерация quote requests
+    2. Скрейпинг
+    3. Агрегация результатов
+    4. Создание итоговых таблиц
     """
     config = load_config()
     quote_generation_config = get_quote_generation_config(config)
@@ -69,9 +51,9 @@ def run_pipeline(max_workers: int, headless: bool = True, clean: bool = False):
     print("======================================")
 
     # Step 1: Generate quote request files
-    print("\n--- Step 1: Generating quote requests ---")
-    clean_requests_directory()
-    total_requests = generate_quote_requests(quote_generation_config)
+    print("\n--- Step 1: Running QuoteRequestGenerator ---")
+    generator = QuoteRequestGenerator(quote_generation_config)
+    total_requests = generator.run(clean=True)
     print(f"--- Generated {total_requests} quote requests ---")
 
     # Step 2: Run the Orchestrator to scrape data
