@@ -1,117 +1,186 @@
-# Sravni.ru Insurance Data Scraper
+# Скрейпер офферов по страхованию ипотеки на Sravni.ru 
 
-This project is a Python-based automation tool designed to scrape mortgage insurance rate data from the website sravni.ru. It runs a series of queries for different ages and genders, processes the results, and generates summary tables in both CSV and XLSX formats.
+Проект для автоматизации однотипной работы по сбору тарифов ипотечного страхования с сайта **sravni.ru**.
 
-It was made to help my dad not waste time on doing excruciatingly monotonous work.
+Скрипт генерирует набор входных запросов по возрастам и полу, запускает пайплайн сбора данных, агрегирует результаты и формирует итоговые таблицы в форматах **CSV** и **XLSX**.
 
-## ✨ Features
+![Картинка с итоговой таблицей](./docs/final-table.png)
 
-- **Automated Scraping:** Uses Playwright to automate the process of filling out the insurance form and retrieving data.
-- **Multi-Stage Pipeline:** The process is broken down into distinct, runnable components for scraping, aggregation, and table generation.
-- **Resilient Orchestration:** The scraper orchestrator can be interrupted and resumed, and will automatically retry failed requests up to 3 times.
-- **Structured Output:** Generates raw JSON results, aggregated JSON data, and final summary tables in CSV and XLSX formats.
-- **Configurable:** Easily configurable through constants in the source code and command-line arguments.
+## Особенности
 
-## 📂 Project Structure
+- автоматическая работа через **Playwright**;
+- полный пайплайн запуска из одной точки входа — `main.py`;
+- конфигурация через `config.yaml`;
+- генерация запросов по диапазону возрастов и списку полов;
+- поддержка необязательных параметров, например `agreement_date`;
+- повторяемый конвейер: генерация запросов → скрейпинг → агрегация → создание таблиц;
+- итоговые данные в удобном табличном виде.
 
-```
-sravni/
-├── quote_requests/         # Input: Contains all QuoteRequest JSON files.
-├── output/
-│   ├── quote_results/      # Intermediate: Raw JSON results from the scraper.
-│   ├── aggregated_data/    # Intermediate: Aggregated JSON data, ready for table creation.
-│   └── tables/             # Final Output: The generated CSV and XLSX tables.
-├── scripts/
-│   ├── generate_quote_requests.py  # Script to create the initial request files.
-│   └── run_pipeline.py             # Main script to run the entire pipeline.
+## Структура проекта
+
+```text
+sravni-scraper/
 ├── src/
 │   ├── __init__.py
-│   ├── request_orchestrator.py     # The RequestOrchestrator component.
-│   ├── scraper.py          # The Scraper component.
-│   ├── aggregator.py       # The Aggregator component.
-│   └── table_creator.py    # The TableCreator component.
-│   └── models.py           # Defines the data structures (QuoteRequest, QuoteOffer).
+│   ├── aggregator.py               # Агрегация сырых результатов
+│   ├── config.py                   # Загрузка и разбор config.yaml
+│   ├── models.py                   # Модели данных
+│   ├── quote_request_generator.py  # Генерация quote_requests/*.json
+│   ├── request_orchestrator.py     # Оркестрация запуска запросов
+│   ├── scraper.py                  # Скрейпер Sravni.ru
+│   └── table_creator.py            # Генерация итоговых таблиц
 ├── tests/
-│   └── test_scraper.py     # A test for the Scraper component.
-├── .gitignore
-├── requirements.txt
-└── README.md
+├── config.yaml                     # Основная конфигурация проекта
+├── main.py                         # Точка входа для запуска полного пайплайна
+├── README.md
+└── requirements.txt
 ```
 
-## ⚙️ Setup
+## Как это работает
 
-1.  **Create a Python virtual environment:**
-    ```sh
-    python3 -m venv .venv
-    ```
+Пайплайн состоит из четырёх шагов:
 
-2.  **Activate the virtual environment:**
-    ```sh
-    source .venv/bin/activate
-    ```
-    *(Note: After activation, you can use `python` instead of `.venv/bin/python` for subsequent commands)*
+1. **Генерация запросов** — модуль `src.quote_request_generator` создаёт JSON-файлы в папке `quote_requests/` на основе секции `quote_generation` из `config.yaml`.
+2. **Скрейпинг** — `RequestOrchestrator` последовательно или параллельно обрабатывает подготовленные запросы и сохраняет результаты в `output/quote_results/`.
+3. **Агрегация** — `Aggregator` собирает сырые результаты в более удобный промежуточный формат.
+4. **Создание таблиц** — `TableCreator` строит финальные CSV/XLSX-таблицы.
 
-3.  **Install the required dependencies:**
-    ```sh
-    .venv/bin/pip install -r requirements.txt
-    ```
+## Конфигурация
 
-4.  **Install Playwright browsers:**
-    The scraper uses Chromium. This command will download the necessary browser binary.
-    ```sh
-    .venv/bin/playwright install chromium
-    ```
+Все основные параметры задаются в файле `config.yaml`.
 
-## ▶️ Usage
+В нём настраиваются:
 
-All commands should be run from the project root directory.
+- параметры запуска пайплайна;
+- параметры генерации запросов;
 
-### 🚀 Running the Full Pipeline
+Пример конфигурации:
 
-This is the recommended way to run the project. It will execute all steps in the correct order.
+```yaml
+# Настройки запуска пайплайна
+pipeline:
+  max_workers: 2                # Количество параллельных запросов
+  max_retries: 3                # Максимальное количество прогонов с попыткой поиска оффера
+  headless: true                # Запускать браузер в headless-режиме (true) или с окном (false)
+  clean_quote_results: false    # Очищать папку output/quote_results перед запуском 
 
-```sh
-.venv/bin/python scripts/run_pipeline.py
+# Параметры генерации запросов на котировки
+quote_generation:
+  property_type: "Квартира"     # Тип недвижимости
+  mortgage_bank: "ВТБ"          # Банк, в котором оформлена ипотека
+  mortgage_balance: 10000000    # Остаток по ипотеке
+  insurance_type: "Жизнь и здоровье"  # Тип страхования
+  reference_year: 2026          # Базовый год для расчёта года рождения по возрасту
+
+  age_range:
+    min: 19                     # Минимальный возраст
+    max: 65                     # Максимальный возраст
+
+  genders:
+    - "Мужской"                 
+    - "Женский"                 
+
+  # Необязательное поле: дата ипотечного договора.
+  # Нужно только для некоторых банков, например для ВТБ.
+  agreement_date: "12.08.2021"
 ```
 
-To watch the browser during the scraping phase, use the `--headed` flag:
-```sh
-.venv/bin/python scripts/run_pipeline.py --headed
+### Необязательное поле `agreement_date`
+
+Поле `agreement_date` используется не всегда.
+Например, для некоторых банков, таких как **ВТБ**, оно может понадобиться.
+Если поле не указано в `config.yaml`, оно просто не будет добавлено в JSON-запросы.
+
+## Установка
+
+Создай и активируй виртуальное окружение:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 
-### 🧩 Running Individual Components
+Установи зависимости:
 
-You can also run each component of the pipeline individually. This is useful for debugging or re-running a specific step.
+```bash
+python3 -m pip install -r requirements.txt
+```
 
-1.  **Generate Quote Requests:**
-    (Only needs to be run once, or if you want to regenerate the request files)
-    ```sh
-    .venv/bin/python scripts/generate_quote_requests.py
-    ```
+Установи системные зависимости Playwright:
 
-2.  **Run the Orchestrator (Scraping):**
-    (This will automatically find and process requests that don't have a result yet)
-    ```sh
-    .venv/bin/python -m src.orchestrator
-    ```
+```bash
+sudo .venv/bin/playwright install-deps
+```
 
-3.  **Run the Aggregator:**
-    (Processes the raw results into a structured format)
-    ```sh
-    .venv/bin/python -m src.aggregator
-    ```
+Установи браузер Chromium для Playwright:
 
-4.  **Run the Table Creator:**
-    (Generates the final CSV and XLSX files)
-    ```sh
-    .venv/bin/python -m src.table_creator
-    ```
+```bash
+.venv/bin/playwright install chromium
+```
 
-## 🏗️ Architecture Overview
+## Запуск
 
-The project is designed as a decoupled, multi-stage pipeline:
+Полный пайплайн запускается из корня проекта:
 
-1.  **Request Generation:** A script generates all the necessary `QuoteRequest` files.
-2.  **Orchestration & Scraping:** The `RequestOrchestrator` manages the scraping process, calling a stateless `Scraper` for each request. It is resilient and can be resumed.
-3.  **Aggregation:** The `Aggregator` processes all the raw results, finds all unique companies, and creates two structured JSON files (one per gender) that are optimized for table generation.
-4.  **Table Creation:** The `TableCreator` reads the aggregated files and produces the final, human-readable CSV and XLSX spreadsheets.
+```bash
+python3 main.py
+```
+
+По умолчанию используются значения из `config.yaml`.
+
+### Полезные флаги
+
+Запуск браузера с окном:
+
+```bash
+python3 main.py --headed
+```
+
+Принудительный запуск в headless-режиме:
+
+```bash
+python3 main.py --headless
+```
+
+Переопределение количества воркеров:
+
+```bash
+python3 main.py --max-workers 2
+```
+
+Не очищать `output/quote_results` перед запуском:
+
+```bash
+python3 main.py --no-clean
+```
+
+Очистить `output/quote_results` перед запуском:
+
+```bash
+python3 main.py --clean
+```
+
+## Что происходит при запуске `main.py`
+
+`main.py` — это главная точка входа.
+
+Он делает следующее:
+
+1. читает `config.yaml` через `src/config.py`;
+2. получает настройки `pipeline` и `quote_generation`;
+3. создаёт JSON-запросы через `QuoteRequestGenerator`;
+4. запускает `RequestOrchestrator`;
+5. затем `Aggregator`;
+6. затем `TableCreator`.
+
+
+## Результаты
+
+После выполнения пайплайна формируются:
+
+- сырые результаты по каждому отдельному запросу в `output/quote_results/`;
+- агрегированные по полу и возрасту JSON-данные в `output/aggregated_data/`;
+- итоговые таблицы в `output/tables/`.
+
+
+

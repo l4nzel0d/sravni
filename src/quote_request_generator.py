@@ -1,6 +1,7 @@
 import json
 import shutil
 from pathlib import Path
+from datetime import date
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -13,6 +14,7 @@ class QuoteRequestGenerator:
     def __init__(self, settings: dict, requests_dir: Path | None = None) -> None:
         self.settings = settings
         self.requests_dir = requests_dir or DEFAULT_REQUESTS_DIR
+        self.reference_year = date.today().year
 
     def clean_requests_directory(self) -> None:
         """Удаляет все ранее сгенерированные request-файлы."""
@@ -57,7 +59,7 @@ class QuoteRequestGenerator:
 
     def _build_request(self, age: int, gender: str) -> dict:
         """Собирает тело одного JSON-запроса."""
-        year_of_birth = self.settings["reference_year"] - age
+        year_of_birth = self.reference_year - age
         date_of_birth = f"01.01.{year_of_birth}"
 
         request = {
@@ -66,6 +68,7 @@ class QuoteRequestGenerator:
             "mortgage_balance": self.settings["mortgage_balance"],
             "insurance_type": self.settings["insurance_type"],
             "date_of_birth": date_of_birth,
+            "age": age,
             "gender": gender,
         }
 

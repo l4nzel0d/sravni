@@ -32,7 +32,7 @@ def clean_directory(path: Path) -> None:
             print(f"Failed to delete {item}. Reason: {e}")
 
 
-def run_pipeline(max_workers: int, headless: bool = True, clean: bool = False) -> None:
+def run_pipeline(max_workers: int, max_retries: int, headless: bool = True, clean: bool = False) -> None:
     """
     Запускает полный пайплайн:
     1. Генерация quote requests
@@ -58,7 +58,7 @@ def run_pipeline(max_workers: int, headless: bool = True, clean: bool = False) -
 
     # Step 2: Run the Orchestrator to scrape data
     print("\n--- Step 2: Running RequestOrchestrator ---")
-    orchestrator = RequestOrchestrator(max_workers=max_workers)
+    orchestrator = RequestOrchestrator(max_workers=max_workers, max_retries=max_retries)
     orchestrator.run(headless=headless)
     print("--- RequestOrchestrator Finished ---")
 
@@ -95,6 +95,13 @@ if __name__ == "__main__":
     )
 
     parser.add_argument(
+        "--max-retries",
+        type=int,
+        default=3,
+        help="Override config.yaml pipeline.max_retries",
+    )
+
+    parser.add_argument(
         "--headed",
         dest="headless",
         action="store_false",
@@ -125,7 +132,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     max_workers = args.max_workers if args.max_workers is not None else pipeline_config["max_workers"]
+    max_retries = args.max_retries if args.max_retries is not None else pipeline_config["max_retries"]
     headless = args.headless if args.headless is not None else pipeline_config["headless"]
     clean = args.clean if args.clean is not None else pipeline_config["clean_quote_results"]
 
-    run_pipeline(max_workers=max_workers, headless=headless, clean=clean)
+    run_pipeline(max_workers=max_workers, max_retries=max_retries, headless=headless, clean=clean)

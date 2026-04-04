@@ -2,9 +2,10 @@
 
 # Настройки запуска пайплайна
 pipeline:
-  max_workers: 1                # Количество параллельных запросов
-  headless: false               # Запускать браузер в headless-режиме (true) или с окном (false)
-  clean_quote_results: true     # Очищать папку output/quote_results перед запуском 
+  max_workers: 2                # Количество параллельных запросов
+  max_retries: 3                # Максимальное количество прогонов с попыткой поиска оффера
+  headless: true                # Запускать браузер в headless-режиме (true) или с окном (false)
+  clean_quote_results: false    # Очищать папку output/quote_results перед запуском 
 
 # Параметры генерации запросов на котировки
 quote_generation:

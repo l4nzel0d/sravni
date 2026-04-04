@@ -5,7 +5,6 @@ from collections import defaultdict
 # Define directories based on the project structure
 RAW_RESULTS_DIR = "output/quote_results" # Renamed directory
 AGGREGATED_DIR = "output/aggregated_data"
-CURRENT_YEAR = 2025 # The year used for age calculation
 
 class Aggregator:
     """Aggregates raw scraper results for the TableCreator."""
@@ -59,7 +58,7 @@ class Aggregator:
                         
                         dob_str = quote_request['date_of_birth']
                         birth_year = int(dob_str.split('.')[2])
-                        age = CURRENT_YEAR - birth_year
+                        age = quote_request["age"]
                         
                         company = offer['company_name']
                         price = int(offer['price'])

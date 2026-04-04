@@ -13,7 +13,6 @@ REQUESTS_DIR = "quote_requests"
 RESULTS_DIR = "output/quote_results"
 
 # Retry policy for handling failures
-MAX_RETRIES = 3
 RETRY_DELAY_SECONDS = 5
 
 
@@ -23,13 +22,14 @@ class RequestOrchestrator:
     This class discovers quote requests, processes them in parallel using a pool
     of worker threads, and handles failures with a wave-based retry mechanism.
     """
-    def __init__(self, max_workers: int = 1):
+    def __init__(self, max_workers: int = 1, max_retries = 3):
         """Initializes the RequestOrchestrator.
 
         Args:
             max_workers: The number of concurrent browser instances to use.
         """
         self.max_workers = max_workers
+        self.max_retries = max_retries
 
     def _get_tasks_queue(self) -> list[str]:
         """Identifies quote requests that need to be processed.
@@ -201,18 +201,18 @@ class RequestOrchestrator:
 
         print(f"Found {len(tasks_to_process)} new requests to process.")
 
-        for i in range(MAX_RETRIES):
+        for i in range(self.max_retries):
             run_num = i + 1
             if not tasks_to_process:
                 print("All tasks succeeded.")
                 break
 
-            print(f"\n--- Starting Run {run_num}/{MAX_RETRIES} ---")
+            print(f"\n--- Starting Run {run_num}/{self.max_retries} ---")
             print(f"Tasks remaining: {len(tasks_to_process)}")
 
             tasks_to_process = self._execute_tasks(tasks_to_process, headless)
 
-            if tasks_to_process and run_num < MAX_RETRIES:
+            if tasks_to_process and run_num < self.max_retries:
                 print(f"\n--- Run {run_num} Finished. {len(tasks_to_process)} tasks failed and will be retried. ---")
                 time.sleep(RETRY_DELAY_SECONDS)
 

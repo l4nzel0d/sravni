@@ -20,6 +20,7 @@ def get_pipeline_config(config: dict) -> dict:
         "max_workers": pipeline_config.get("max_workers", 1),
         "headless": pipeline_config.get("headless", True),
         "clean_quote_results": pipeline_config.get("clean_quote_results", False),
+        "max_retries": pipeline_config.get("max_retries", 3)
     }
 
 
